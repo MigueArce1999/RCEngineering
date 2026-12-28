@@ -46,3 +46,14 @@ export async function putCachedModel(path: string, html: string) {
     /* sin caché: no pasa nada */
   }
 }
+
+/** Borra el modelo guardado (al cambiar de cuenta no debe quedar nada del usuario anterior). */
+export async function clearCachedModel() {
+  const db = await open();
+  if (!db) return;
+  try {
+    db.transaction(STORE, "readwrite").objectStore(STORE).clear();
+  } catch {
+    /* sin caché: no pasa nada */
+  }
+}

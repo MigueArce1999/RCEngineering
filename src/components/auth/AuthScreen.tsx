@@ -243,7 +243,7 @@ function LoginForm({ onForgot }: { onForgot: () => void }) {
 
   return (
     <form onSubmit={submit} onChange={() => setError(null)} className="space-y-4">
-      <Field icon={<Mail size={19} strokeWidth={1.7} />} type="email" required autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Correo electrónico" aria-label="Correo electrónico" />
+      <Field icon={<Mail size={19} strokeWidth={1.7} />} type="email" required autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Correo electrónico" aria-label="Correo electrónico" />
       <PasswordField value={password} onChange={setPassword} autoComplete="current-password" />
       <div className="flex justify-end">
         <button type="button" onClick={onForgot} className="text-[14px] font-medium text-brand underline-offset-4 hover:underline">

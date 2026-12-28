@@ -463,4 +463,14 @@ export const useProjectStore = create<ProjectState>()(
   ),
 );
 
+/** Deja la app como recién abierta: sin proyecto activo ni datos del usuario anterior. */
+export function resetProjectStore() {
+  try {
+    localStorage.removeItem(ACTIVE_KEY);
+  } catch {
+    /* almacenamiento no disponible */
+  }
+  useProjectStore.setState({ ...initial(), projectId: "", loadState: isRemote ? "idle" : "ready", loadError: null });
+}
+
 export const sortedStages = (stages: ConstructionStage[]) => [...stages].sort((a, b) => a.order - b.order);

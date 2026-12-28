@@ -68,6 +68,36 @@ async function fetchProfile(userId: string): Promise<{ profile: Profile | null; 
   };
 }
 
+const LAST_USER_KEY = "rc-eos-last-user";
+const readLastUser = () => {
+  try {
+    return localStorage.getItem(LAST_USER_KEY);
+  } catch {
+    return null;
+  }
+};
+const writeLastUser = (id: string | null) => {
+  try {
+    if (id) localStorage.setItem(LAST_USER_KEY, id);
+    else localStorage.removeItem(LAST_USER_KEY);
+  } catch {
+    /* almacenamiento no disponible */
+  }
+};
+
+/** Vacía los datos en memoria y en el navegador del usuario anterior (proyecto activo, comentarios, modelo 3D). */
+async function wipeUserCaches() {
+  try {
+    const [{ resetProjectStore }, { useComments }, { clearCachedModel }] = await Promise.all([import("./projectStore"), import("./commentsStore"), import("@/lib/modelCache")]);
+    useComments.getState().stop();
+    useComments.setState({ projectId: null, items: [], state: "idle" });
+    resetProjectStore();
+    await clearCachedModel();
+  } catch {
+    /* si algo falla, el recargo siguiente igual pide datos nuevos */
+  }
+}
+
 export const useAuth = create<AuthState>()((set, get) => ({
   ready: !isRemote,
   session: null,
@@ -78,6 +108,11 @@ export const useAuth = create<AuthState>()((set, get) => ({
   init: () => {
     if (!supabase) return () => {};
     const apply = async (session: Session | null) => {
+      const next = session?.user.id ?? null;
+      const prev = get().session?.user.id ?? readLastUser();
+      // Otra persona (o ninguna) en este navegador: nada del usuario anterior debe seguir en pantalla ni en caché
+      if (prev && prev !== next) await wipeUserCaches();
+      writeLastUser(next);
       const { profile, permissions } = session ? await fetchProfile(session.user.id) : { profile: null, permissions: [] };
       set({ session, profile, permissions, ready: true });
     };
@@ -133,6 +168,8 @@ export const useAuth = create<AuthState>()((set, get) => ({
 
   signOut: async () => {
     await supabase?.auth.signOut();
+    await wipeUserCaches();
+    writeLastUser(null);
     set({ session: null, profile: null, permissions: [], recovery: false });
   },
 }));
