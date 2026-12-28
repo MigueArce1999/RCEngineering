@@ -168,6 +168,7 @@ export function Navbar() {
             <Search size={18} />
           </button>
           <Notifications />
+          <SwitchAccount />
           <ProfileMenu />
           <button
             className="glass grid h-10 w-10 place-items-center rounded-full xl:hidden"
@@ -377,5 +378,21 @@ function MobileMenu({ open, onOpenChange, items, active, onSelect, onSearch }: {
         )}
       </AnimatePresence>
     </Dialog.Root>
+  );
+}
+
+/** Botón visible para cerrar sesión y entrar con otra cuenta (solo con base de datos). */
+function SwitchAccount() {
+  const remote = useProjectStore((s) => s.source === "remote");
+  const profile = useAuth((s) => s.profile);
+  const email = useAuth((s) => s.session?.user.email ?? null);
+  const signOut = useAuth((s) => s.signOut);
+  if (!remote) return null;
+  const name = profile ? `${profile.firstName} ${profile.lastName}`.trim() : email;
+  return (
+    <button onClick={() => void signOut()} className="glass hidden h-10 max-w-[240px] items-center gap-2 rounded-full pr-3.5 pl-3 text-[13px] font-medium text-ink transition hover:bg-white lg:flex" aria-label={`Sesión de ${name}. Cambiar de cuenta`} title={email ?? undefined}>
+      <LogOut size={15} className="shrink-0 text-ink-2" />
+      <span className="truncate">{name ? `${name} · Cambiar de cuenta` : "Cambiar de cuenta"}</span>
+    </button>
   );
 }
