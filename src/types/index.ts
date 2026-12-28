@@ -166,6 +166,10 @@ export interface Expense {
   amount: number;
   /** false = se registra pero no se descuenta del presupuesto (p. ej. lo paga un tercero). Ausente = true */
   counts?: boolean;
+  /** Valor que respaldan las facturas. Pendiente = valor − facturado (null = sin dato) */
+  invoiced?: number | null;
+  /** Rutas de las imágenes o PDF de las facturas (bucket expense-receipts) */
+  receipts?: string[];
 }
 
 export interface FinancialSummary {

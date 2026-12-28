@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Download, Gauge as GaugeIcon, HardHat, Lock, Package, Pencil, Plus, Receipt, Search, TrendingDown, Truck, Wallet, X } from "lucide-react";
+import { Check, Download, Paperclip, Gauge as GaugeIcon, HardHat, Lock, Package, Pencil, Plus, Receipt, Search, TrendingDown, Truck, Wallet, X } from "lucide-react";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CostCategory, Expense } from "@/types";
@@ -11,7 +11,8 @@ import { useProjectStore } from "@/stores/projectStore";
 import { useCan } from "@/stores/authStore";
 import { useFinance } from "@/components/dashboard/widgets";
 import { COST_CATEGORY_LABEL } from "@/lib/domain";
-import { CATS, CAT_COLOR, OPENING, counted, isOpening } from "@/lib/financeUi";
+import { CATS, CAT_COLOR, OPENING, counted, isOpening, pendingOf } from "@/lib/financeUi";
+import { removeReceiptFiles } from "@/lib/docsApi";
 import { axisDate, axisM, spentAt } from "@/lib/evm";
 import { cn, formatCOP, formatCOPMillions, formatDate, formatPct, formatShortDate, parseISODate, todayISO } from "@/lib/format";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
@@ -19,6 +20,7 @@ import { Deferred } from "@/components/ui/overlays";
 import { GlassButton } from "@/components/ui/primitives";
 import { ConfirmDelete, inputCls } from "@/components/docs/shared";
 import { EvmView } from "./EvmView";
+import { ReceiptViewer, ReceiptsField, useReceiptUrls } from "./ReceiptsField";
 
 const EXPO = [0.16, 1, 0.3, 1] as const;
 const CAT_ICON: Record<CostCategory, ReactNode> = { materials: <Package size={15} />, labor: <HardHat size={15} />, equipment: <Truck size={15} />, other: <Receipt size={15} /> };
@@ -118,7 +120,8 @@ function Body() {
         <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-3">
           <Movements expenses={expenses} budget={budget} canEdit={canEdit} fresh={fresh} />
         </div>
-        <div className={cn("lg:col-start-2", canEdit ? "lg:row-start-3" : "lg:row-start-1")}>
+        <div className={cn("flex flex-col gap-5 lg:col-start-2", canEdit ? "lg:row-start-3" : "lg:row-start-1")}>
+          <PendingCard expenses={expenses} canEdit={canEdit} />
           <ByCategory expenses={expenses} spent={f.executed} />
         </div>
       </div>
@@ -503,7 +506,7 @@ function BalanceChart({ budget, expenses }: { budget: number; expenses: Expense[
 // ── Registrar gasto ─────────────────────────────────────────────────────
 function AddExpense({ onAdded, available }: { onAdded: (id: string) => void; available: number }) {
   const add = useProjectStore((s) => s.addExpense);
-  const [f, setF] = useState({ concept: "", amount: 0, category: "materials" as CostCategory, date: todayISO(), counts: true });
+  const [f, setF] = useState({ concept: "", amount: 0, category: "materials" as CostCategory, date: todayISO(), counts: true, invoiced: 0, receipts: [] as string[] });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -512,12 +515,12 @@ function AddExpense({ onAdded, available }: { onAdded: (id: string) => void; ava
     if (!f.concept.trim() || !f.amount) return;
     setBusy(true);
     const before = new Set(useProjectStore.getState().expenses.map((x) => x.id));
-    const ok = await add({ ...f, concept: f.concept.trim() });
+    const ok = await add({ ...f, concept: f.concept.trim(), invoiced: f.invoiced > 0 ? f.invoiced : null });
     setBusy(false);
     if (ok) {
       const added = useProjectStore.getState().expenses.find((x) => !before.has(x.id));
       if (added) onAdded(added.id);
-      setF((x) => ({ ...x, concept: "", amount: 0, counts: true }));
+      setF((x) => ({ ...x, concept: "", amount: 0, counts: true, invoiced: 0, receipts: [] }));
       setDone(true);
       window.setTimeout(() => setDone(false), 1600);
     }
@@ -540,6 +543,19 @@ function AddExpense({ onAdded, available }: { onAdded: (id: string) => void; ava
           <span className="mb-1.5 block text-[12px] font-medium text-ink-2">Fecha</span>
           <input type="date" value={f.date} max={todayISO()} onChange={(e) => e.target.value && setF((x) => ({ ...x, date: e.target.value }))} className={cn(inputCls, "px-2.5")} />
         </label>
+      </div>
+      <div className="mt-3 rounded-[16px] bg-surface-2/60 p-3">
+        <label className="block">
+          <span className="mb-1.5 block text-[12px] font-medium text-ink-2">Valor de la factura <span className="font-normal text-ink-3">(opcional)</span></span>
+          <MoneyInput value={f.invoiced} onChange={(invoiced) => setF((x) => ({ ...x, invoiced }))} placeholder="0" aria-label="Valor de la factura" />
+        </label>
+        {f.invoiced > 0 && f.amount > f.invoiced && f.counts && (
+          <p className="tabular mt-2 rounded-[10px] bg-warning-soft px-3 py-2 text-[12px] font-medium text-[#7c5314]">Pendiente por justificar: {formatCOP(f.amount - f.invoiced)}</p>
+        )}
+        {f.invoiced > f.amount && <p className="mt-2 text-[12px] text-ink-2">La factura supera lo entregado por {formatCOP(f.invoiced - f.amount)}.</p>}
+        <div className="mt-3">
+          <ReceiptsField value={f.receipts} onChange={(receipts) => setF((x) => ({ ...x, receipts }))} />
+        </div>
       </div>
       <p className="mt-3 mb-1.5 text-[12px] font-medium text-ink-2">Categoría</p>
       <div className="grid grid-cols-2 gap-1.5">
@@ -569,6 +585,49 @@ function AddExpense({ onAdded, available }: { onAdded: (id: string) => void; ava
         {done ? <Check size={18} /> : <Plus size={18} />} {busy ? "Registrando…" : done ? "Gasto registrado" : "Registrar gasto"}
       </button>
     </form>
+  );
+}
+
+
+// ── Valores pendientes ──────────────────────────────────────────────────
+function PendingCard({ expenses, canEdit }: { expenses: Expense[]; canEdit: boolean }) {
+  const update = useProjectStore((s) => s.updateExpense);
+  const list = useMemo(() => expenses.filter((e) => pendingOf(e) > 0).sort((a, b) => b.date.localeCompare(a.date)), [expenses]);
+  const total = list.reduce((s, e) => s + pendingOf(e), 0);
+  return (
+    <section className="rounded-[24px] bg-white p-5 ring-1 ring-line/70 sm:p-6" aria-label="Valores pendientes">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-[15px] font-semibold text-ink">Valores pendientes</h3>
+          <p className="mt-0.5 text-[12px] text-ink-2">Lo entregado que aún no tiene factura que lo respalde.</p>
+        </div>
+        <p className={cn("tabular text-[20px] font-semibold tracking-[-0.02em]", total > 0 ? "text-[#a8680f]" : "text-ink-3")}>{formatCOP(total)}</p>
+      </div>
+      {list.length === 0 ? (
+        <p className="mt-3 rounded-[12px] bg-surface-2/70 px-3 py-3 text-[12.5px] text-ink-2">Todo está respaldado. Al registrar un gasto, escribe el valor de la factura y la diferencia queda aquí.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-line/60">
+          {list.map((e) => (
+            <li key={e.id} className="flex items-center gap-3 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13.5px] font-medium text-ink">{e.concept}</p>
+                <p className="tabular text-[11.5px] text-ink-2">
+                  {formatShortDate(e.date)} · entregado {formatCOP(e.amount)} · factura {formatCOP(e.invoiced ?? 0)}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="tabular text-[13.5px] font-semibold text-[#a8680f]">{formatCOP(pendingOf(e))}</p>
+                {canEdit && (
+                  <button onClick={() => void update({ ...e, invoiced: e.amount })} className="text-[11.5px] font-medium text-brand underline-offset-2 hover:underline">
+                    Cuadrado
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -703,6 +762,10 @@ function Row({ e, after, canEdit, onEdit }: { e: Expense; after: number; canEdit
   const update = useProjectStore((s) => s.updateExpense);
   const payroll = isPayroll(e);
   const on = counted(e);
+  const pend = pendingOf(e);
+  const rec = e.receipts ?? [];
+  const [view, setView] = useState<string | null>(null);
+  const urls = useReceiptUrls(view ? rec : []);
   return (
     <div className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-3 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:items-center sm:py-2.5">
       <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-surface-2", !on && "opacity-50")} style={{ color: CAT_COLOR[e.category] }}>
@@ -717,12 +780,19 @@ function Row({ e, after, canEdit, onEdit }: { e: Expense; after: number; canEdit
           {payroll && <span className="rounded-full bg-accent-soft px-1.5 py-px text-[10px] font-semibold whitespace-nowrap text-brand">Nómina</span>}
           {isOpening(e) && <span className="rounded-full bg-surface-2 px-1.5 py-px text-[10px] font-semibold whitespace-nowrap text-ink-2">Saldo inicial</span>}
           {!on && <span className="rounded-full bg-warning-soft px-1.5 py-px text-[10px] font-semibold whitespace-nowrap text-[#7c5314]">Fuera del presupuesto</span>}
+          {pend > 0 && <span className="tabular rounded-full bg-warning-soft px-1.5 py-px text-[10px] font-semibold whitespace-nowrap text-[#7c5314]">Pendiente {formatCOP(pend)}</span>}
+          {rec.length > 0 && (
+            <button onClick={() => setView(rec[0])} className="inline-flex items-center gap-0.5 rounded-full bg-surface-2 px-1.5 py-px text-[10px] font-semibold whitespace-nowrap text-ink-2 hover:text-ink" aria-label="Ver facturas">
+              <Paperclip size={10} /> {rec.length}
+            </button>
+          )}
         </p>
       </div>
       <div className="text-right whitespace-nowrap">
         <p className={cn("tabular text-[14px] font-semibold", on ? "text-ink" : "text-ink-3 line-through decoration-ink-3/50")}>{on ? "−" : ""}{formatCOP(e.amount)}</p>
         <p className={cn("tabular text-[11px]", on && after < 0 ? "text-danger" : "text-ink-3")}>{on ? `Saldo ${formatCOP(after)}` : "No descuenta"}</p>
       </div>
+      <ReceiptViewer paths={rec} current={view} onClose={() => setView(null)} urls={urls} />
       {canEdit && (
         <div className="col-span-3 col-start-1 -mt-1 flex items-center justify-end gap-1 border-t border-line/50 pt-2 sm:col-span-1 sm:col-start-4 sm:row-start-1 sm:mt-0 sm:border-0 sm:pt-0">
           <span className="mr-auto text-[11px] text-ink-3 sm:hidden">{on ? "Cuenta en el presupuesto" : "Fuera del presupuesto"}</span>
@@ -745,7 +815,7 @@ function Row({ e, after, canEdit, onEdit }: { e: Expense; after: number; canEdit
                 <Lock size={14} />
               </span>
             ) : (
-              <ConfirmDelete size="sm" label="" className="min-w-9 px-2" onConfirm={() => void remove(e.id)} />
+              <ConfirmDelete size="sm" label="" className="min-w-9 px-2" onConfirm={() => { void removeReceiptFiles(e.receipts); void remove(e.id); }} />
             )}
           </div>
         </div>
@@ -765,7 +835,7 @@ function EditRow({ e, onDone }: { e: Expense; onDone: () => void }) {
         ev.preventDefault();
         if (!f.concept.trim() || !f.amount) return;
         setBusy(true);
-        if (await update({ ...f, concept: f.concept.trim() })) onDone();
+        if (await update({ ...f, concept: f.concept.trim(), invoiced: f.invoiced && f.invoiced > 0 ? f.invoiced : null })) onDone();
         setBusy(false);
       }}
       onKeyDown={(ev) => ev.key === "Escape" && onDone()}
@@ -780,6 +850,14 @@ function EditRow({ e, onDone }: { e: Expense; onDone: () => void }) {
         ))}
       </select>
       <input type="date" value={f.date} max={todayISO()} onChange={(ev) => ev.target.value && setF((x) => ({ ...x, date: ev.target.value }))} className={cn(inputCls, "h-9 px-2 text-[13px]")} aria-label="Fecha" />
+      <div className="grid gap-2 rounded-[14px] bg-surface-2/60 p-2.5 sm:col-span-5 sm:grid-cols-[200px_1fr] sm:items-start">
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-medium text-ink-2">Valor de la factura</span>
+          <MoneyInput value={f.invoiced ?? 0} onChange={(invoiced) => setF((x) => ({ ...x, invoiced }))} className="h-9 text-[13px]" placeholder="0" aria-label="Valor de la factura" />
+          {pendingOf({ ...f, invoiced: f.invoiced ?? null }) > 0 && <span className="tabular mt-1.5 block text-[12px] font-medium text-[#7c5314]">Pendiente: {formatCOP(pendingOf({ ...f, invoiced: f.invoiced ?? null }))}</span>}
+        </label>
+        <ReceiptsField value={f.receipts ?? []} onChange={(receipts) => setF((x) => ({ ...x, receipts }))} />
+      </div>
       <div className="flex flex-wrap items-center gap-1 sm:col-span-5">
         <label className="mr-auto flex items-center gap-2 text-[12px] text-ink-2">
           <input type="checkbox" checked={f.counts !== false} onChange={(ev) => setF((x) => ({ ...x, counts: ev.target.checked }))} className="h-4 w-4 accent-[#2ea06e]" />

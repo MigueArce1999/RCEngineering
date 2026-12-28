@@ -9,3 +9,6 @@ export const counted = (e: Expense) => e.counts !== false;
 /** Consumo acumulado antes de empezar a registrar en la app (proyectos que ya venían en marcha) */
 export const OPENING = "Consumo previo (antes de usar la app)";
 export const isOpening = (e: Expense) => e.concept === OPENING;
+
+/** Valor entregado que aún no está respaldado por factura (0 si no se registró factura o el gasto no cuenta). */
+export const pendingOf = (e: { amount: number; invoiced?: number | null; counts?: boolean }) => (e.invoiced == null || e.counts === false ? 0 : Math.max(0, e.amount - e.invoiced));

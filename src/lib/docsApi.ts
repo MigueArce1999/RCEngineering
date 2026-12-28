@@ -13,6 +13,7 @@ type Row = Record<string, any>;
 export const BLUEPRINT_BUCKET = "project-blueprints";
 export const PHOTO_BUCKET = "project-photos";
 export const MODEL_BUCKET = "project-models";
+export const RECEIPT_BUCKET = "expense-receipts";
 
 function db() {
   if (!supabase) throw new Error("Supabase no está configurado");
@@ -244,4 +245,28 @@ export async function revokeShare(id: string) {
 
 export async function deleteShare(id: string) {
   affected(await db().from("project_shares").delete().eq("id", id).select("id"));
+}
+
+// ── Facturas de gastos ──────────────────────────────────────────────────
+/** Sube la imagen (comprimida a JPG) o el PDF de una factura y devuelve su ruta. */
+export async function uploadReceipt(projectId: string, file: File, onProgress?: (f: number) => void) {
+  const { resizeImage } = await import("./docs");
+  const isPdf = file.type === "application/pdf";
+  const body: Blob = isPdf ? file : (await resizeImage(file, 1800, 0.82)).blob;
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  const path = `${projectId}/${id}.${isPdf ? "pdf" : "jpg"}`;
+  await uploadWithProgress(RECEIPT_BUCKET, path, body, isPdf ? "application/pdf" : "image/jpeg", onProgress);
+  return path;
+}
+
+export async function removeReceiptFiles(paths: string[] | undefined) {
+  try {
+    await removeFiles(RECEIPT_BUCKET, paths ?? []);
+  } catch {
+    /* un archivo huérfano no impide borrar el gasto */
+  }
+}
+
+export async function receiptUrls(paths: string[]) {
+  return signedUrls(db(), RECEIPT_BUCKET, paths);
 }
