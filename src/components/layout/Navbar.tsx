@@ -55,7 +55,8 @@ export const NAV_ITEMS: { key: ModuleKey; label: string; icon: typeof House; hin
 function useNavItems() {
   const canPayroll = useCan("payroll.manage");
   const remote = useProjectStore((s) => s.source === "remote");
-  return NAV_ITEMS.filter((i) => i.key !== "payroll" || (remote && canPayroll));
+  const hide3d = useProjectStore((s) => s.projects.find((p) => p.id === s.projectId)?.modelSettings?.hide3d === "1");
+  return NAV_ITEMS.filter((i) => (i.key !== "payroll" || (remote && canPayroll)) && (i.key !== "viewer3d" || !hide3d));
 }
 
 export function BrandLogo({ compact = false }: { compact?: boolean }) {

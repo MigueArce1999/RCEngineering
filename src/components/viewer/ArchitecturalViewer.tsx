@@ -94,6 +94,7 @@ export function ArchitecturalViewer() {
   const remote = useProjectStore((s) => s.source === "remote");
   const project = useProjectStore((s) => s.projects.find((p) => p.id === s.projectId));
   const saveModelSettings = useProjectStore((s) => s.saveModelSettings);
+  const setViewerHidden = useProjectStore((s) => s.setViewerHidden);
   const uploadModel = useProjectStore((s) => s.uploadModel);
   const removeModel = useProjectStore((s) => s.removeModel);
   const canManage = useCan("projects.manage");
@@ -304,6 +305,11 @@ export function ArchitecturalViewer() {
               ) : (
                 <span className="pr-2" />
               )}
+              {canManage && (
+                <button onClick={() => void setViewerHidden(true)} className="inline-flex h-6 items-center rounded-full bg-white/70 px-2.5 text-[12px] font-semibold text-[#7c5314] transition hover:bg-white">
+                  Quitar visor 3D
+                </button>
+              )}
             </span>
           </div>
         )}
@@ -357,6 +363,9 @@ export function ArchitecturalViewer() {
                       <Dropdown.Content side="top" sideOffset={8} className="anim-pop glass-float z-[55] w-56 rounded-[16px] p-1.5">
                         <Dropdown.Item onSelect={() => fileRef.current?.click()} className="cursor-pointer rounded-[10px] px-3 py-2 text-[13px] text-ink outline-none data-[highlighted]:bg-surface-2">
                           Reemplazar modelo…
+                        </Dropdown.Item>
+                        <Dropdown.Item onSelect={() => void setViewerHidden(true)} className="cursor-pointer rounded-[10px] px-3 py-2 text-[13px] text-ink outline-none data-[highlighted]:bg-surface-2">
+                          Ocultar el visor en este proyecto
                         </Dropdown.Item>
                         <Dropdown.Item
                           onSelect={async () => {

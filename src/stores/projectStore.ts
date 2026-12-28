@@ -84,6 +84,8 @@ interface ProjectState extends Catalog {
   uploadModel: (file: File) => Promise<boolean>;
   removeModel: () => Promise<boolean>;
   saveModelSettings: (settings: Record<string, string>) => Promise<boolean>;
+  /** Oculta o muestra el visor 3D de este proyecto (queda guardado en sus ajustes). */
+  setViewerHidden: (hidden: boolean) => Promise<boolean>;
 }
 
 const demoCatalog = (): Catalog => ({
@@ -436,12 +438,34 @@ export const useProjectStore = create<ProjectState>()(
 
         // Silencioso: los ajustes del modelo (p. ej. alturas) se guardan sin avisos si el rol lo permite
         saveModelSettings: async (settings) => {
-          set((s) => ({ projects: s.projects.map((p) => (p.id === s.projectId ? { ...p, modelSettings: settings } : p)) }));
+          // El visor guarda sus propios ajustes (alturas…): no debe borrar la marca de visor oculto
+          const keep = get().projects.find((p) => p.id === get().projectId)?.modelSettings?.hide3d;
+          const next = keep ? { ...settings, hide3d: keep } : settings;
+          set((s) => ({ projects: s.projects.map((p) => (p.id === s.projectId ? { ...p, modelSettings: next } : p)) }));
           if (!isRemote || !can("projects.manage")) return false;
           try {
-            await api.saveModelSettings(get().projectId, settings);
+            await api.saveModelSettings(get().projectId, next);
             return true;
           } catch {
+            return false;
+          }
+        },
+
+        setViewerHidden: async (hidden) => {
+          if (!guard("projects.manage")) return false;
+          const cur = get().projects.find((p) => p.id === get().projectId)?.modelSettings ?? {};
+          const next = { ...cur };
+          if (hidden) next.hide3d = "1";
+          else delete next.hide3d;
+          const prev = cur;
+          set((s) => ({ projects: s.projects.map((p) => (p.id === s.projectId ? { ...p, modelSettings: next } : p)) }));
+          if (!isRemote) return true;
+          try {
+            await api.saveModelSettings(get().projectId, next);
+            return true;
+          } catch (e) {
+            set((s) => ({ projects: s.projects.map((p) => (p.id === s.projectId ? { ...p, modelSettings: prev } : p)) }));
+            useUI.getState().toast({ title: "No se pudo guardar el cambio", description: (e as Error).message, tone: "warning" });
             return false;
           }
         },

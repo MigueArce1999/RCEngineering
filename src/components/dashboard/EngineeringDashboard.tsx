@@ -88,6 +88,8 @@ function Dashboard() {
   const hasProjects = useProjectStore((s) => s.projects.length > 0);
   const loaded = !remote || loadState === "ready" || loadState === "error";
   const canManage = useCan("projects.manage");
+  const viewerHidden = useProjectStore((s) => s.projects.find((p) => p.id === s.projectId)?.modelSettings?.hide3d === "1");
+  const setViewerHidden = useProjectStore((s) => s.setViewerHidden);
   useEffect(() => {
     if (!loaded) return;
     preloadScreens();
@@ -123,14 +125,30 @@ function Dashboard() {
             <div className="order-last flex flex-col lg:order-none lg:h-[clamp(500px,calc(100vh-290px),600px)]">
               <StagePanel />
             </div>
-            <div className="h-[440px] sm:h-[520px] lg:h-[clamp(500px,calc(100vh-290px),600px)]">
-              {/* Sin motion en ancestros: el modo inmersivo usa position:fixed */}
-              <ArchitecturalViewer />
-            </div>
-            {/* En pantallas pequeñas la ficha del proyecto va debajo del visor */}
-            <div className="md:hidden">
-              <ProjectInfoCard />
-            </div>
+            {viewerHidden ? (
+              <div className="flex flex-col gap-4 lg:h-[clamp(500px,calc(100vh-290px),600px)] lg:overflow-y-auto">
+                <ProjectInfoCard />
+                {canManage && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-surface-2/70 px-4 py-3 text-[13px] text-ink-2">
+                    <span>Visor 3D desactivado para este proyecto.</span>
+                    <button onClick={() => void setViewerHidden(false)} className="h-9 rounded-full bg-brand px-4 text-[13px] font-semibold text-white transition hover:bg-brand-2">
+                      Activar visor 3D
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="h-[440px] sm:h-[520px] lg:h-[clamp(500px,calc(100vh-290px),600px)]">
+                  {/* Sin motion en ancestros: el modo inmersivo usa position:fixed */}
+                  <ArchitecturalViewer />
+                </div>
+                {/* En pantallas pequeñas la ficha del proyecto va debajo del visor */}
+                <div className="md:hidden">
+                  <ProjectInfoCard />
+                </div>
+              </>
+            )}
           </div>
 
           {/* Gestión operativa y financiera */}
