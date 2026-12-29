@@ -1,12 +1,12 @@
 "use client";
 
-import { Check, Minus, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, KeyRound, Minus, RefreshCw, Search, ShieldCheck, Wand2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { cn, formatDate } from "@/lib/format";
 import { useAuth } from "@/stores/authStore";
 import { useUI } from "@/stores/uiStore";
-import { Drawer } from "@/components/ui/overlays";
+import { Drawer, Modal } from "@/components/ui/overlays";
 import { Avatar, GlassButton, Skeleton } from "@/components/ui/primitives";
 import { Select } from "@/components/ui/Select";
 
@@ -65,6 +65,7 @@ function PanelBody({ tab }: { tab: "users" | "roles" }) {
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
+  const [pwUser, setPwUser] = useState<UserRow | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -195,7 +196,8 @@ function PanelBody({ tab }: { tab: "users" | "roles" }) {
                     </p>
                   </div>
                 </div>
-                <div className="w-full sm:w-[220px]">
+                <div className="flex w-full items-center gap-2 sm:w-[270px]">
+                 <div className="min-w-0 flex-1">
                   {self ? (
                     <p className="text-[13px] text-ink-2">{roleName(u.role_id)} · no puedes cambiar tu propio rol</p>
                   ) : (
@@ -208,6 +210,12 @@ function PanelBody({ tab }: { tab: "users" | "roles" }) {
                       className={cn(saving === u.id && "opacity-60")}
                     />
                   )}
+                 </div>
+                 {!self && (
+                  <button onClick={() => setPwUser(u)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-2 ring-1 ring-line transition hover:bg-surface-2 hover:text-ink" aria-label={`Cambiar la contraseña de ${name || u.email}`} title="Cambiar contraseña">
+                    <KeyRound size={16} />
+                  </button>
+                 )}
                 </div>
               </li>
             );
@@ -215,7 +223,103 @@ function PanelBody({ tab }: { tab: "users" | "roles" }) {
           {filtered.length === 0 && <li className="px-4 py-8 text-center text-[13px] text-ink-3">Sin usuarios para esta búsqueda.</li>}
         </ul>
       )}
+      {pwUser && <PasswordModal user={pwUser} onClose={() => setPwUser(null)} />}
       <p className="text-[12px] text-ink-3">Las cuentas nuevas empiezan con el rol Consulta (solo lectura). Cambia el rol para darles permisos de edición.</p>
     </div>
+  );
+}
+
+const MIN_PASSWORD = 8;
+const ALPHABET = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const randomPassword = () => {
+  const bytes = crypto.getRandomValues(new Uint32Array(12));
+  return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
+};
+
+/** Fija una contraseña nueva a otra persona del equipo (cierra sus sesiones abiertas). */
+function PasswordModal({ user, onClose }: { user: UserRow; onClose: () => void }) {
+  const toast = useUI((s) => s.toast);
+  const [pw, setPw] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const name = `${user.first_name} ${user.last_name}`.trim() || user.email;
+  const valid = pw.length >= MIN_PASSWORD;
+
+  const save = async () => {
+    if (!supabase || !valid || busy) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("admin_set_user_password", { p_user_id: user.id, p_password: pw });
+    setBusy(false);
+    if (error) {
+      const missing = /could not find the function|schema cache/i.test(error.message);
+      toast({ title: "No se pudo cambiar la contraseña", description: missing ? "Falta aplicar la migración de la base de datos." : error.message, tone: "warning" });
+      return;
+    }
+    setDone(true);
+    toast({ title: "Contraseña actualizada", description: `${name} debe entrar con la nueva.`, tone: "success" });
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(pw);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setShow(true);
+    }
+  };
+
+  return (
+    <Modal
+      open
+      onOpenChange={(v) => !v && onClose()}
+      width={460}
+      title="Cambiar contraseña"
+      description={`${name} · ${user.email}`}
+      footer={
+        done ? (
+          <button type="button" onClick={onClose} className="h-12 w-full rounded-full bg-brand text-[15px] font-semibold text-white">
+            Listo
+          </button>
+        ) : (
+          <button type="button" disabled={!valid || busy} onClick={() => void save()} className="h-12 w-full rounded-full bg-brand text-[15px] font-semibold text-white disabled:opacity-45">
+            {busy ? "Guardando…" : "Guardar contraseña"}
+          </button>
+        )
+      }
+    >
+      <div className="space-y-3">
+        <label className="block">
+          <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Contraseña nueva</span>
+          <div className="relative">
+            <input
+              autoFocus
+              type={show ? "text" : "password"}
+              value={pw}
+              onChange={(e) => setPw(e.target.value)}
+              disabled={done}
+              autoComplete="new-password"
+              placeholder={`Mínimo ${MIN_PASSWORD} caracteres`}
+              className="h-12 w-full rounded-[12px] bg-surface-2 pr-12 pl-3.5 text-[16px] text-ink ring-1 ring-line outline-none focus:ring-2 focus:ring-brand"
+            />
+            <button type="button" onClick={() => setShow((v) => !v)} className="absolute top-1/2 right-2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-ink-2" aria-label={show ? "Ocultar" : "Mostrar"}>
+              {show ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={done} onClick={() => { setPw(randomPassword()); setShow(true); }} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-surface-2 px-4 text-[13px] font-medium text-ink disabled:opacity-50">
+            <Wand2 size={15} /> Generar una segura
+          </button>
+          <button type="button" disabled={!pw} onClick={() => void copy()} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-surface-2 px-4 text-[13px] font-medium text-ink disabled:opacity-50">
+            {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Copiada" : "Copiar"}
+          </button>
+        </div>
+        <p className="rounded-[12px] bg-surface-2/70 px-3 py-2.5 text-[12.5px] leading-snug text-ink-2">
+          {done ? "Guardada. Entrégasela a la persona por un medio privado; no la verás de nuevo." : "Al guardar, se cierran las sesiones abiertas de esta persona y deberá entrar con la contraseña nueva."}
+        </p>
+      </div>
+    </Modal>
   );
 }
