@@ -64,6 +64,54 @@ export function EngineeringDashboard() {
   return <Dashboard key={session.user.id} />;
 }
 
+/** Recuerda dónde ibas: al recargar o volver a la página, regresa al mismo punto. */
+function useScrollMemory(ready: boolean) {
+  useEffect(() => {
+    try {
+      history.scrollRestoration = "manual";
+    } catch {
+      /* no disponible */
+    }
+    let raf = 0;
+    const save = () => {
+      raf = 0;
+      try {
+        sessionStorage.setItem("rc-scroll", String(Math.round(window.scrollY)));
+      } catch {
+        /* sin almacenamiento */
+      }
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(save);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pagehide", save);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    let y = 0;
+    try {
+      y = Number(sessionStorage.getItem("rc-scroll")) || 0;
+    } catch {
+      /* sin almacenamiento */
+    }
+    if (y <= 0) return;
+    // El contenido entra con animación: se reintenta hasta que la página sea lo bastante alta
+    let tries = 0;
+    const id = window.setInterval(() => {
+      tries++;
+      window.scrollTo(0, y);
+      if (Math.abs(window.scrollY - y) < 4 || tries > 20) window.clearInterval(id);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [ready]);
+}
+
 function Splash() {
   return (
     <div className="grid min-h-dvh place-items-center bg-bg" aria-busy="true" aria-label="Cargando">
@@ -99,6 +147,7 @@ function Dashboard() {
       return () => useComments.getState().stop();
     }
   }, [loaded, remote, canManage]);
+  useScrollMemory(loaded);
   if (!loaded) return <Splash />;
   const empty = remote && !hasProjects;
 
@@ -114,7 +163,7 @@ function Dashboard() {
         <main id="inicio" className="mx-auto max-w-[1600px] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8">
           <SetupProgressCard />
           {/* Encabezado + zona principal */}
-          <div className="grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(290px,25%)_1fr]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-5 lg:grid-cols-[minmax(290px,25%)_minmax(0,1fr)]">
             <motion.div {...rise(0)}>
               <WelcomeHeading />
             </motion.div>
@@ -152,7 +201,7 @@ function Dashboard() {
           </div>
 
           {/* Gestión operativa y financiera */}
-          <section aria-label="Gestión operativa y financiera" className="mt-6 grid items-start gap-5 md:grid-cols-2 desk:items-stretch desk:grid-cols-[1.05fr_0.95fr_1fr_1.05fr]">
+          <section aria-label="Gestión operativa y financiera" className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-5 md:grid-cols-2 desk:items-stretch desk:grid-cols-[1.05fr_0.95fr_1fr_1.05fr]">
             <motion.div {...reveal(0)} className="h-full">
               <QuoteSummary />
             </motion.div>

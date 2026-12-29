@@ -292,3 +292,12 @@ input[type="number"] {
 /* Listas deslizables sin barra visible */
 .no-scrollbar{scrollbar-width:none;-ms-overflow-style:none}
 .no-scrollbar::-webkit-scrollbar{display:none}
+
+/* Móvil: nada se desborda hacia los lados ni se mueve la página en horizontal */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  -webkit-text-size-adjust: 100%;
+}

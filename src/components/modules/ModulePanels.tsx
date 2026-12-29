@@ -1,8 +1,9 @@
 "use client";
 
 import { ArrowRight, Plus, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { QuoteStatus } from "@/types";
+import type { ModuleKey } from "@/stores/uiStore";
 import { useUI } from "@/stores/uiStore";
 import { useProjectStore } from "@/stores/projectStore";
 import { useProjectData } from "@/hooks/useProjectData";
@@ -44,11 +45,43 @@ function Table({ head, children, align = [] }: { head: string[]; children: React
   );
 }
 
+const HASH_MODULES: ModuleKey[] = ["projects", "quotes", "materials", "inventory", "finance", "payroll", "users"];
+const moduleFromHash = (): ModuleKey => {
+  const h = window.location.hash.slice(1) as ModuleKey;
+  return HASH_MODULES.includes(h) ? h : "home";
+};
+
+/** El módulo abierto vive en la dirección (#finanzas…): atrás cierra el panel y recargar lo conserva. */
+function useModuleHistory(active: ModuleKey, open: (m: ModuleKey) => void) {
+  const started = useRef(false);
+  useEffect(() => {
+    const first = moduleFromHash();
+    if (first !== "home") open(first);
+    const onPop = () => open(moduleFromHash());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open]);
+  useEffect(() => {
+    if (!started.current) {
+      started.current = true;
+      return;
+    }
+    const cur = moduleFromHash();
+    if (active === cur) return;
+    if (active === "home") {
+      if (cur !== "home") window.history.back();
+    } else if (HASH_MODULES.includes(active)) {
+      window.history.pushState(null, "", `#${active}`);
+    }
+  }, [active]);
+}
+
 /** Paneles de módulo abiertos desde la navegación principal. */
 export function ModulePanels() {
   const activeModule = useUI((s) => s.module);
   const openModule = useUI((s) => s.openModule);
   const close = (v: boolean) => !v && openModule("home");
+  useModuleHistory(activeModule, openModule);
 
   return (
     <>
