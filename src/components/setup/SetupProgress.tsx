@@ -1,7 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ArrowRight, Building2, Check, ClipboardList, Coins, HardHat, Layers, Package, Users } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Building2, Check, ChevronDown, ClipboardList, Coins, HardHat, Layers, Package, Users } from "lucide-react";
+import { useState } from "react";
 import { useProjectStore } from "@/stores/projectStore";
 import { useAuth, useCan } from "@/stores/authStore";
 import { useUI } from "@/stores/uiStore";
@@ -13,54 +14,85 @@ import { useSetupProgress } from "./SetupWizard";
 const APPLE = [0.32, 0.72, 0, 1] as const;
 const STEP_ICONS = { general: Building2, team: Users, stages: Layers, tasks: ClipboardList, budget: Coins, inventory: Package, quotes: HardHat };
 
-/** Barra "Completa tu proyecto" en el dashboard. Desaparece cuando todos los pasos están resueltos. */
+const OPEN_KEY = "rc-setup-open";
+const readOpen = () => {
+  try {
+    return localStorage.getItem(OPEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+/** Tarjeta "Completa tu proyecto": colapsada por defecto para no quitar espacio; se abre al tocarla. Desaparece cuando todos los pasos están resueltos. */
 export function SetupProgressCard() {
   const progress = useSetupProgress();
   const openSetup = useUI((s) => s.openSetup);
   const remote = useProjectStore((s) => s.source === "remote");
+  const [open, setOpen] = useState(readOpen);
   if (!remote || !progress.project || progress.complete) return null;
   const pct = Math.round(progress.fraction * 100);
+  const toggle = () => {
+    setOpen((v) => {
+      try {
+        localStorage.setItem(OPEN_KEY, v ? "0" : "1");
+      } catch {
+        /* sin almacenamiento */
+      }
+      return !v;
+    });
+  };
 
   return (
     <motion.section
       initial={{ opacity: 0, y: -8, filter: "blur(6px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       transition={{ duration: 0.7, ease: APPLE }}
-      className="surface-card mb-6 flex flex-col gap-4 p-5 lg:flex-row lg:items-center"
+      className="surface-card mb-6 overflow-hidden"
       aria-label="Progreso de configuración del proyecto"
     >
-      <div className="min-w-0 lg:w-[300px]">
-        <p className="text-[15px] font-semibold text-ink">Completa tu proyecto</p>
-        <p className="mt-0.5 text-[13px] text-ink-2">
-          {progress.resolved} de {progress.total} pasos · siguiente: <strong className="font-medium text-ink">{progress.next?.title}</strong>
-        </p>
-        <div className="mt-3 flex items-center gap-3">
-          <ProgressBar value={progress.fraction} height={7} label="Progreso de configuración" />
-          <span className="tabular shrink-0 text-[13px] font-semibold whitespace-nowrap text-brand">{pct}%</span>
-        </div>
-      </div>
-      <ol className="flex flex-1 flex-wrap gap-1.5">
-        {progress.statuses.map(({ step, status }) => {
-          const Icon = STEP_ICONS[step.id];
-          return (
-            <li key={step.id}>
-              <button
-                onClick={() => openSetup(step.id)}
-                className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition",
-                  status === "done" ? "bg-accent-soft text-[#13704a]" : status === "skipped" ? "bg-surface-2 text-ink-3" : "bg-white text-ink-2 ring-1 ring-line hover:text-ink hover:ring-accent",
-                )}
-              >
-                {status === "done" ? <Check size={14} strokeWidth={2.5} /> : <Icon size={14} />}
-                {step.short}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      <GlassButton variant="primary" size="lg" trailing={<ArrowRight size={17} />} onClick={() => openSetup(progress.next?.id ?? "general")}>
-        Continuar
-      </GlassButton>
+      <button onClick={toggle} aria-expanded={open} className="flex w-full items-center gap-3 px-5 py-4 text-left">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold text-ink">Completa tu proyecto</span>
+          <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+            {progress.resolved} de {progress.total} pasos · <strong className="font-medium text-ink">{progress.next?.title}</strong>
+          </span>
+          <span className="mt-2.5 flex items-center gap-3">
+            <ProgressBar value={progress.fraction} height={6} label="Progreso de configuración" />
+            <span className="tabular shrink-0 text-[13px] font-semibold whitespace-nowrap text-brand">{pct}%</span>
+          </span>
+        </span>
+        <ChevronDown size={20} className={cn("shrink-0 text-ink-2 transition-transform duration-300", open && "rotate-180")} />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: APPLE }} className="overflow-hidden">
+            <div className="flex flex-col gap-4 px-5 pb-5 lg:flex-row lg:items-center">
+              <ol className="flex flex-1 flex-wrap gap-1.5">
+                {progress.statuses.map(({ step, status }) => {
+                  const Icon = STEP_ICONS[step.id];
+                  return (
+                    <li key={step.id}>
+                      <button
+                        onClick={() => openSetup(step.id)}
+                        className={cn(
+                          "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition",
+                          status === "done" ? "bg-accent-soft text-[#13704a]" : status === "skipped" ? "bg-surface-2 text-ink-3" : "bg-white text-ink-2 ring-1 ring-line hover:text-ink hover:ring-accent",
+                        )}
+                      >
+                        {status === "done" ? <Check size={14} strokeWidth={2.5} /> : <Icon size={14} />}
+                        {step.short}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <GlassButton variant="primary" size="lg" trailing={<ArrowRight size={17} />} onClick={() => openSetup(progress.next?.id ?? "general")}>
+                Continuar
+              </GlassButton>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.section>
   );
 }
