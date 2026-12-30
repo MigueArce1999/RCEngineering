@@ -47,8 +47,10 @@ export function stageProgress(stageId: string, tasks: Task[]): StageProgress {
 
 /** Avance físico general ponderado por el peso de cada etapa. */
 export function overallProgress(stages: ConstructionStage[], tasks: Task[]) {
-  const weightSum = stages.reduce((s, st) => s + st.weight, 0) || 1;
-  return stages.reduce((acc, st) => acc + (st.weight / weightSum) * stageProgress(st.id, tasks).progress, 0);
+  // Si ninguna etapa tiene peso (p. ej. se crearon a mano), todas pesan igual: así el avance no se queda en 0 %
+  const weightSum = stages.reduce((s, st) => s + st.weight, 0);
+  const w = (st: ConstructionStage) => (weightSum > 0 ? st.weight / weightSum : 1 / (stages.length || 1));
+  return stages.reduce((acc, st) => acc + w(st) * stageProgress(st.id, tasks).progress, 0);
 }
 
 /** Etapa actual: la primera (en orden) que no está completada. */

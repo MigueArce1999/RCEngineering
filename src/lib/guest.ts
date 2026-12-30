@@ -85,8 +85,9 @@ export async function downloadGuestModel(client: SupabaseClient, path: string) {
 
 /** Avance ponderado (igual que en el dashboard): etapas por peso, actividades terminadas. */
 export function guestProgress(stages: GuestStage[]) {
-  const wsum = stages.reduce((s, st) => s + Number(st.weight), 0) || 1;
-  return stages.reduce((acc, st) => acc + (Number(st.weight) / wsum) * (st.total ? st.done / st.total : 0), 0);
+  const wsum = stages.reduce((s, st) => s + Number(st.weight), 0);
+  const w = (st: GuestStage) => (wsum > 0 ? Number(st.weight) / wsum : 1 / (stages.length || 1));
+  return stages.reduce((acc, st) => acc + w(st) * (st.total ? st.done / st.total : 0), 0);
 }
 export const stageState = (s: GuestStage) => (s.total > 0 && s.done === s.total ? "completed" : s.done > 0 || s.inProgress > 0 ? "in_progress" : "pending");
 
