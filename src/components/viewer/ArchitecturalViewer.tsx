@@ -360,7 +360,7 @@ export function ArchitecturalViewer() {
                       <button className="h-9 rounded-full px-3 text-[13px] font-medium text-ink-2 transition hover:text-ink sm:px-3.5">Modelo</button>
                     </Dropdown.Trigger>
                     <Dropdown.Portal>
-                      <Dropdown.Content side="top" sideOffset={8} className="anim-pop glass-float z-[55] w-56 rounded-[16px] p-1.5">
+                      <Dropdown.Content collisionPadding={16} side="top" sideOffset={8} className="anim-pop glass-float z-[55] w-56 rounded-[16px] p-1.5">
                         <Dropdown.Item onSelect={() => fileRef.current?.click()} className="cursor-pointer rounded-[10px] px-3 py-2 text-[13px] text-ink outline-none data-[highlighted]:bg-surface-2">
                           Reemplazar modelo…
                         </Dropdown.Item>
@@ -466,7 +466,7 @@ function LayersMenu() {
         </button>
       </Dropdown.Trigger>
       <Dropdown.Portal>
-        <Dropdown.Content align="start" sideOffset={8} className="anim-pop glass-float z-[55] w-[300px] rounded-[18px] p-1.5">
+        <Dropdown.Content collisionPadding={16} align="start" sideOffset={8} className="anim-pop glass-float z-[55] w-[min(300px,calc(100vw-32px))] rounded-[18px] p-1.5">
           <Dropdown.Label className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-ink-3 uppercase">Modo de visualización</Dropdown.Label>
           {VIEW_MODES.map((m) => (
             <Dropdown.Item

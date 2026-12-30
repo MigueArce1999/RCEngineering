@@ -127,7 +127,7 @@ function AddStageButton() {
         </Popover.Trigger>
       </Tooltip>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8} className="anim-pop glass-float z-50 w-72 rounded-[18px] p-3">
+        <Popover.Content collisionPadding={16} align="end" sideOffset={8} className="anim-pop glass-float z-50 w-72 rounded-[18px] p-3">
           <form onSubmit={submit} className="space-y-2.5">
             <label className="block text-[12px] font-medium text-ink-2" htmlFor="new-stage">
               Nombre de la nueva etapa

@@ -34,7 +34,7 @@ function CardMenu({ items }: { items: { label: string; onSelect: () => void }[] 
         </button>
       </Dropdown.Trigger>
       <Dropdown.Portal>
-        <Dropdown.Content align="end" sideOffset={6} className="anim-pop glass-float z-50 min-w-48 rounded-[16px] p-1.5">
+        <Dropdown.Content collisionPadding={16} align="end" sideOffset={6} className="anim-pop glass-float z-50 min-w-48 rounded-[16px] p-1.5">
           {items.map((i) => (
             <Dropdown.Item key={i.label} onSelect={i.onSelect} className="cursor-pointer rounded-[10px] px-3 py-2 text-[13px] text-ink outline-none data-[highlighted]:bg-white/85">
               {i.label}

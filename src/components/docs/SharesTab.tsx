@@ -228,7 +228,7 @@ function QrButton({ url, label }: { url: string; label: string }) {
         <QrCode size={14} />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content sideOffset={8} align="end" className="anim-pop z-[80] w-[240px] rounded-[18px] bg-white p-4 shadow-[var(--shadow-lg)] ring-1 ring-black/5">
+        <Popover.Content collisionPadding={16} sideOffset={8} align="end" className="anim-pop z-[80] w-[240px] rounded-[18px] bg-white p-4 shadow-[var(--shadow-lg)] ring-1 ring-black/5">
           <div className="aspect-square w-full rounded-[10px] bg-surface-2 [&_svg]:h-full [&_svg]:w-full" dangerouslySetInnerHTML={svg ? { __html: svg } : undefined} />
           <p className="mt-2 text-center text-[12px] text-ink-2">Escanéalo con la cámara del celular</p>
           {png && (

@@ -62,7 +62,7 @@ export function ProjectSelector() {
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8} onOpenAutoFocus={(e) => e.preventDefault()} className="anim-pop glass-float z-50 w-[min(340px,calc(100vw-24px))] rounded-[20px] p-2">
+        <Popover.Content collisionPadding={16} align="end" sideOffset={8} onOpenAutoFocus={(e) => e.preventDefault()} className="anim-pop glass-float z-50 w-[min(340px,calc(100vw-32px))] rounded-[20px] p-2">
           <p className="px-3 pt-2 pb-1.5 text-[12px] font-medium text-ink-3">Proyectos</p>
           <div className="scroll-thin max-h-[320px] space-y-0.5 overflow-y-auto p-0.5">
             {projects.map((p) => (

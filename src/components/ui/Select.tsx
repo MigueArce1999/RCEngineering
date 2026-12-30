@@ -56,6 +56,7 @@ export function Select({
         <RSelect.Content
           position="popper"
           sideOffset={6}
+          collisionPadding={16}
           className="anim-pop glass-float z-[90] max-h-[min(320px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[14px]"
         >
           <RSelect.Viewport className="scroll-thin p-1.5">

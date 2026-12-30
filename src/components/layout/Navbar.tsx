@@ -222,7 +222,7 @@ function Notifications() {
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={10} className="anim-pop glass-float z-50 w-[340px] rounded-[20px] p-2">
+        <Popover.Content collisionPadding={16} align="end" sideOffset={10} className="anim-pop glass-float z-50 w-[min(340px,calc(100vw-32px))] rounded-[20px] p-2">
           <p className="px-3 pt-2 pb-1 text-[13px] font-semibold text-ink">Notificaciones</p>
           <ul className="max-h-[360px] overflow-y-auto">
             {items.map((n) => (
@@ -266,7 +266,7 @@ function ProfileMenu() {
         </button>
       </Dropdown.Trigger>
       <Dropdown.Portal>
-        <Dropdown.Content align="end" sideOffset={10} className="anim-pop glass-float z-50 w-72 rounded-[18px] p-1.5">
+        <Dropdown.Content collisionPadding={16} align="end" sideOffset={10} className="anim-pop glass-float z-50 w-72 rounded-[18px] p-1.5">
           <div className="px-3 py-2.5">
             {remote ? (
               <>
