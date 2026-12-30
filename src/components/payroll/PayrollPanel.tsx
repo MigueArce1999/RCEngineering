@@ -492,7 +492,7 @@ function PeriodEditor({ period, projectName, onDeleted }: { period: PayrollPerio
           })}
         </ul>
         {!locked && available.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <div className="mt-3 mb-5 flex flex-wrap items-center gap-2">
             <span className="text-[12px] text-ink-3">Agregar:</span>
             {available.map((w) => (
               <button key={w.id} onClick={() => addWorker(w)} className="h-8 rounded-full bg-white px-3 text-[12px] font-medium text-ink-2 ring-1 ring-line transition hover:text-brand hover:ring-accent">
@@ -501,7 +501,7 @@ function PeriodEditor({ period, projectName, onDeleted }: { period: PayrollPerio
             ))}
           </div>
         )}
-        {rows.length === 0 && <p className="rounded-[14px] border border-dashed border-line-strong px-4 py-6 text-center text-[13px] text-ink-3">Sin trabajadores en esta liquidación.</p>}
+        {rows.length === 0 && <p className="mt-4 rounded-[14px] border border-dashed border-line-strong px-4 py-6 text-center text-[13px] text-ink-3">Sin trabajadores en esta liquidación.</p>}
       </div>
 
       {/* Totales */}
