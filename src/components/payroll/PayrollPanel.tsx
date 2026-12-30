@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, CloudOff, Download, FileText, Loader2, Plus, RotateCcw, Trash2, UserPlus, Users, Wallet, X } from "lucide-react";
+import { Check, CloudOff, Download, FileText, Loader2, Pencil, Plus, RotateCcw, Trash2, UserPlus, Users, Wallet, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import type { PayrollEntry, PayrollKind, PayrollPeriod, Worker } from "@/types";
 import { usePayroll } from "@/stores/payrollStore";
@@ -172,8 +172,46 @@ function WorkersView() {
 
 function WorkerRow({ worker, onSave, onRemove }: { worker: Worker; onSave: (w: Worker) => Promise<boolean>; onRemove: () => void }) {
   const [rate, setRate] = useState(worker.dailyRate);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(worker.name);
+  const [doc, setDoc] = useState(worker.document);
+  const [busy, setBusy] = useState(false);
+  const startEdit = () => {
+    setName(worker.name);
+    setDoc(worker.document);
+    setEditing(true);
+  };
+  const saveEdit = async () => {
+    if (!name.trim() || busy) return;
+    setBusy(true);
+    const ok = await onSave({ ...worker, name: name.trim(), document: doc.replace(/[^\d.\s-]/g, "").trim() });
+    setBusy(false);
+    if (ok) setEditing(false);
+  };
   return (
     <li className={cn("grid items-center gap-3 bg-white px-4 py-3 sm:grid-cols-[1fr_200px_170px_auto]", !worker.active && "opacity-60")}>
+      {editing ? (
+        <form
+          className="flex min-w-0 flex-col gap-2 sm:col-span-4 sm:flex-row sm:items-center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void saveEdit();
+          }}
+          onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
+        >
+          <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre completo" aria-label="Nombre del trabajador" className="sm:flex-[2]" />
+          <Input value={doc} onChange={(e) => setDoc(e.target.value)} inputMode="numeric" placeholder="Cédula" aria-label="Cédula del trabajador" className="sm:flex-1" />
+          <span className="flex shrink-0 gap-2">
+            <GlassButton type="submit" variant="primary" size="sm" disabled={busy || !name.trim()}>
+              {busy ? "Guardando…" : "Guardar"}
+            </GlassButton>
+            <GlassButton type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
+              Cancelar
+            </GlassButton>
+          </span>
+        </form>
+      ) : (
+      <>
       <span className="min-w-0">
         <span className="block truncate text-[14px] font-medium text-ink">{worker.name}</span>
         <span className="block text-[12px] text-ink-2">{worker.document ? `C.C. ${worker.document}` : "Sin cédula"}</span>
@@ -184,10 +222,15 @@ function WorkerRow({ worker, onSave, onRemove }: { worker: Worker; onSave: (w: W
         <button onClick={() => void onSave({ ...worker, active: !worker.active })} className={cn("h-8 rounded-full px-3 text-[12px] font-medium transition", worker.active ? "bg-accent-soft text-[#13704a]" : "bg-surface-2 text-ink-3")}>
           {worker.active ? "Activo" : "Inactivo"}
         </button>
+        <button onClick={startEdit} className="grid h-8 w-8 place-items-center rounded-full text-ink-3 transition hover:bg-surface-2 hover:text-ink" aria-label={`Editar a ${worker.name}`} title="Editar nombre y cédula">
+          <Pencil size={15} />
+        </button>
         <button onClick={onRemove} className="grid h-8 w-8 place-items-center rounded-full text-ink-3 transition hover:bg-danger-soft hover:text-danger" aria-label={`Eliminar a ${worker.name}`}>
           <Trash2 size={15} />
         </button>
       </span>
+      </>
+      )}
     </li>
   );
 }
