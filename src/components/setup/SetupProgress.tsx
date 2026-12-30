@@ -36,7 +36,7 @@ export function SetupProgressCard() {
         </p>
         <div className="mt-3 flex items-center gap-3">
           <ProgressBar value={progress.fraction} height={7} label="Progreso de configuración" />
-          <span className="tabular text-[13px] font-semibold text-brand">{pct} %</span>
+          <span className="tabular shrink-0 text-[13px] font-semibold whitespace-nowrap text-brand">{pct}%</span>
         </div>
       </div>
       <ol className="flex flex-1 flex-wrap gap-1.5">
