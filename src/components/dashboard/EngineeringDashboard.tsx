@@ -20,7 +20,7 @@ import { DEMO_NOTICE } from "@/data/demo";
 import { StagePanel } from "./StagePanel";
 import { StageDetailDrawer } from "./StageDetailDrawer";
 import { ProjectInfoCard } from "./ProjectInfoCard";
-import { ActivityTimeline, FinanceOverview, InventoryWidget, MaterialsWidget, QuoteSummary } from "./widgets";
+import { WidgetBoard } from "./WidgetBoard";
 
 // Pantallas secundarias: se cargan aparte y se precargan en segundo plano
 const ModulePanels = dynamic(() => loaders.panels().then((m) => m.ModulePanels), { ssr: false });
@@ -35,13 +35,6 @@ const shown = { opacity: 1, y: 0 };
 const rise = (delay: number) => ({
   initial: hidden,
   animate: shown,
-  transition: { duration: 0.7, delay, ease: APPLE },
-});
-/** Igual que rise, pero se dispara al entrar en pantalla al hacer scroll */
-const reveal = (delay: number) => ({
-  initial: hidden,
-  whileInView: shown,
-  viewport: { once: true, amount: 0.08 },
   transition: { duration: 0.7, delay, ease: APPLE },
 });
 
@@ -200,22 +193,8 @@ function Dashboard() {
             )}
           </div>
 
-          {/* Gestión operativa y financiera */}
-          <section aria-label="Gestión operativa y financiera" className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-5 md:grid-cols-2 desk:items-stretch desk:grid-cols-[1.05fr_0.95fr_1fr_1.05fr]">
-            <motion.div {...reveal(0)} className="h-full">
-              <QuoteSummary />
-            </motion.div>
-            <motion.div {...reveal(0.08)} className="h-full">
-              <MaterialsWidget />
-            </motion.div>
-            <motion.div {...reveal(0.16)} className="flex h-full flex-col gap-5">
-              <InventoryWidget />
-              <FinanceOverview />
-            </motion.div>
-            <motion.div {...reveal(0.24)} className="h-full">
-              <ActivityTimeline />
-            </motion.div>
-          </section>
+          {/* Gestión operativa y financiera: widgets ordenables */}
+          <WidgetBoard />
 
           <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-3">
             <span className="flex flex-wrap items-center gap-3">

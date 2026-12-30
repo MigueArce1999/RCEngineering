@@ -403,7 +403,7 @@ function ProgressLog({ canEdit, autoPct, hasEntries }: { canEdit: boolean; autoP
             <div className="mb-1.5 flex items-end justify-between">
               <span className="text-[12px] font-medium text-ink-2">Avance acumulado</span>
               <label className="flex items-center gap-1">
-                <input inputMode="decimal" value={String(pct).replace(".", ",")} onChange={(e) => setPct(digitsPct(e.target.value))} className="tabular h-8 w-16 rounded-[10px] border border-line bg-white px-2 text-right text-[15px] font-semibold text-ink outline-none focus:border-accent" aria-label="Porcentaje de avance" />
+                <input inputMode="decimal" value={String(pct).replace(".", ",")} onChange={(e) => setPct(digitsPct(e.target.value))} className="tabular h-9 w-24 min-w-0 rounded-[10px] border border-line bg-white px-3 text-right text-[16px] font-semibold text-ink outline-none focus:border-accent" aria-label="Porcentaje de avance" />
                 <span className="text-[15px] font-semibold text-ink">%</span>
               </label>
             </div>
@@ -412,7 +412,7 @@ function ProgressLog({ canEdit, autoPct, hasEntries }: { canEdit: boolean; autoP
           </div>
           <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_150px]">
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} placeholder="Nota (opcional)" className={cn(inputCls, "h-10 text-[16px]")} />
-            <input type="date" value={date} max={todayISO()} onChange={(e) => e.target.value && setDate(e.target.value)} className={cn(inputCls, "block h-10 w-full min-w-0 max-w-full appearance-none px-3 text-[16px]")} aria-label="Fecha del avance" />
+            <input type="date" value={date} max={todayISO()} onChange={(e) => e.target.value && setDate(e.target.value)} className={cn(inputCls, "block h-10 w-full min-w-0 max-w-full appearance-none px-3 py-0 text-left text-[16px] [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-date-and-time-value]:text-left")} aria-label="Fecha del avance" />
           </div>
           <button onClick={() => void submit()} disabled={busy} className="flex h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-brand text-[14px] font-semibold text-white transition hover:brightness-110 disabled:opacity-50">
             <Plus size={16} /> {busy ? "Guardando…" : "Registrar avance"}

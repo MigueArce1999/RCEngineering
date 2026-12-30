@@ -29,7 +29,7 @@ export function HeaderActions() {
     <div className="flex items-center gap-2.5 sm:flex-wrap sm:justify-end">
       <ProjectSelector />
       {remote && canShare && (
-        <GlassButton variant="glass" size="lg" icon={<Share2 size={17} />} onClick={() => openDocs("guests")} className="hidden px-4 sm:inline-flex" aria-label="Compartir con invitados">
+        <GlassButton variant="glass" size="lg" icon={<Share2 size={17} />} onClick={() => openDocs("guests")} className="px-4 max-sm:hidden" aria-label="Compartir con invitados">
           <span className="hidden sm:inline">Compartir</span>
         </GlassButton>
       )}
@@ -62,9 +62,9 @@ export function ProjectSelector() {
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8} className="anim-pop glass-float z-50 w-[340px] rounded-[20px] p-2">
+        <Popover.Content align="end" sideOffset={8} onOpenAutoFocus={(e) => e.preventDefault()} className="anim-pop glass-float z-50 w-[min(340px,calc(100vw-24px))] rounded-[20px] p-2">
           <p className="px-3 pt-2 pb-1.5 text-[12px] font-medium text-ink-3">Proyectos</p>
-          <div className="scroll-thin max-h-[320px] overflow-y-auto">
+          <div className="scroll-thin max-h-[320px] space-y-0.5 overflow-y-auto p-0.5">
             {projects.map((p) => (
               <Popover.Close asChild key={p.id}>
                 <button
@@ -73,7 +73,7 @@ export function ProjectSelector() {
                       if (p.id !== projectId) void selectProject(p.id);
                     } else if (!p.hasDemoData) toast({ title: `${p.code} sin datos de demostración`, description: "Solo RC-001 tiene datos cargados en el modo local.", tone: "info" });
                   }}
-                  className={cn("flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left transition hover:bg-white/80", !remote && !p.hasDemoData && "opacity-70")}
+                  className={cn("flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left outline-none transition hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-inset", p.id === projectId && "bg-accent-soft/70", !remote && !p.hasDemoData && "opacity-70")}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-medium text-ink">{p.name}</span>

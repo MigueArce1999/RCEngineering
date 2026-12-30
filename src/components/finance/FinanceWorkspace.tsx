@@ -71,7 +71,7 @@ export function FinanceWorkspace() {
             </Dialog.Close>
           </header>
           {/* En celular las pestañas van debajo del encabezado */}
-          <div className="flex gap-1 border-b border-line/70 bg-white px-4 pb-3 sm:hidden" role="tablist" aria-label="Sección">
+          <div className="flex gap-1 border-b border-line/70 bg-white px-4 pt-3 pb-3 sm:hidden" role="tablist" aria-label="Sección">
             {(
               [
                 ["summary", "Resumen"],
