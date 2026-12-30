@@ -46,9 +46,38 @@ export interface PayrollPdfInput {
   workers: Worker[];
   project: { name: string; code: string; clientName?: string; city?: string };
   preparedBy?: string;
+  /** Nombre que aparece en la firma electrónica (cursiva) */
+  signer?: string;
 }
 
-export async function downloadPayrollPdf({ period, entries, workers, project, preparedBy }: PayrollPdfInput) {
+/** Firma manuscrita (texto en cursiva con trazo de remate) como imagen PNG transparente. */
+function signaturePng(text: string) {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 1000;
+    c.height = 300;
+    const g = c.getContext("2d");
+    if (!g) return null;
+    g.translate(40, 215);
+    g.rotate(-0.05);
+    g.fillStyle = "#1c2f5a";
+    g.strokeStyle = "#1c2f5a";
+    g.font = 'italic 120px "Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT","Lucida Handwriting",cursive';
+    g.fillText(text, 0, 0);
+    const w = Math.min(g.measureText(text).width, 900);
+    g.lineWidth = 5;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(w * 0.04, 34);
+    g.bezierCurveTo(w * 0.35, 6, w * 0.7, 52, w * 1.02, 8);
+    g.stroke();
+    return { data: c.toDataURL("image/png"), ratio: c.height / c.width };
+  } catch {
+    return null;
+  }
+}
+
+export async function downloadPayrollPdf({ period, entries, workers, project, preparedBy, signer = "Miguel Arce" }: PayrollPdfInput) {
   const [{ jsPDF }, { default: autoTable }, logo] = await Promise.all([import("jspdf"), import("jspdf-autotable"), logoPng()]);
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "letter", compress: true });
   const W = doc.internal.pageSize.getWidth();
@@ -257,13 +286,24 @@ export async function downloadPayrollPdf({ period, entries, workers, project, pr
   const sy = ny + 22;
   const labels = [`Elaboró${preparedBy ? `: ${preparedBy}` : ""}`, "Revisó", "Aprobó"];
   const sw = (W - 2 * M - 20) / 3;
+  const sig = signaturePng(signer);
+  const stamp = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date());
   labels.forEach((l, i) => {
     const sx = M + i * (sw + 10);
+    if (sig) {
+      const w = Math.min(sw - 8, 46);
+      doc.addImage(sig.data, "PNG", sx + 3, sy - w * sig.ratio + 1.5, w, w * sig.ratio);
+    }
     doc.setDrawColor(...MUTED);
     doc.line(sx, sy, sx + sw, sy);
     doc.setFontSize(8.5);
     doc.setTextColor(...INK);
     doc.text(t(l), sx, sy + 5, { maxWidth: sw });
+    if (sig) {
+      doc.setFontSize(6.3);
+      doc.setTextColor(...MUTED);
+      doc.text(t(`Firmado electrónicamente por ${signer} · ${stamp}`), sx, sy + 9, { maxWidth: sw });
+    }
   });
 
   // ── Pie de página ──
